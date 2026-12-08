@@ -120,11 +120,6 @@ fun VaultHomeScreen(
               )
             }
           }
-          Text(
-            text = stringResource(R.string.app_tagline),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
         }
       }
     }
@@ -276,11 +271,9 @@ fun VaultHomeScreen(
             itemsIndexed(
               items = uiState.favoriteCards,
               key = { _, card -> "fav_${card.id}" }
-            ) { index, favCard ->
+            ) { _, favCard ->
               FavoriteQuickChipCard(
                 card = favCard,
-                category = categoryMap[favCard.categoryId],
-                rank = index + 1,
                 onClick = { onCardClick(favCard) }
               )
             }

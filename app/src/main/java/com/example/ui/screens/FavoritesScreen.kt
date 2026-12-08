@@ -39,16 +39,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.data.CardCategory
 import com.example.data.PhysicalCard
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.util.AppIcons
-import com.example.util.CategoryIconMapper
 
 @Composable
 fun FavoritesScreen(
   favoriteCards: List<PhysicalCard>,
-  categories: List<CardCategory>,
   onCardClick: (PhysicalCard) -> Unit,
   onRenameCard: (PhysicalCard) -> Unit,
   onDeleteCard: (PhysicalCard) -> Unit,
@@ -58,7 +54,6 @@ fun FavoritesScreen(
   onUnfavorite: (PhysicalCard) -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val categoryMap = categories.associateBy { it.id }
 
   Column(
     modifier = modifier
@@ -131,7 +126,6 @@ fun FavoritesScreen(
           items = favoriteCards,
           key = { _, card -> card.id }
         ) { index, card ->
-          val category = categoryMap[card.categoryId]
           val accentColor = Color(card.colorHex)
 
           Surface(
@@ -174,50 +168,19 @@ fun FavoritesScreen(
 
               Spacer(modifier = Modifier.width(12.dp))
 
-              // Card details
-              Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Icon(
-                    imageVector = CategoryIconMapper.getIcon(category?.iconName ?: "card"),
-                    contentDescription = category?.name,
-                    tint = accentColor,
-                    modifier = Modifier.size(14.dp)
-                  )
-                  Spacer(modifier = Modifier.width(5.dp))
-                  Text(
-                    text = category?.name ?: "Card",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                  )
-                }
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                Text(
-                  text = card.title,
-                  style = MaterialTheme.typography.titleMedium.copy(
-                    fontSize = 19.sp,
-                    lineHeight = 24.sp
-                  ),
-                  fontWeight = FontWeight.Bold,
-                  color = MaterialTheme.colorScheme.onSurface,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-
-                val codeDisplay = card.cardNumber.ifBlank { card.barcodeValue }
-                if (codeDisplay.isNotBlank()) {
-                  Spacer(modifier = Modifier.height(2.dp))
-                  Text(
-                    text = codeDisplay,
-                    fontFamily = JetBrainsMonoFontFamily,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                  )
-                }
-              }
+              // Card Name only
+              Text(
+                text = card.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                  fontSize = 19.sp,
+                  lineHeight = 24.sp
+                ),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+              )
 
               // Reorganize, Rename & Delete Action Controls
               Row(verticalAlignment = Alignment.CenterVertically) {

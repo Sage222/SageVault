@@ -24,12 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.data.PhysicalCard
 import com.example.ui.SageVaultViewModel
 import com.example.ui.components.DeleteCardConfirmDialog
 import com.example.ui.components.RenameCardDialog
@@ -66,17 +66,26 @@ fun SageVaultApp(
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-  var currentTab by remember { mutableStateOf(SageVaultTab.VAULT) }
-  var selectedPassCardId by remember { mutableStateOf<Long?>(null) }
-  var cardToRename by remember { mutableStateOf<PhysicalCard?>(null) }
-  var cardToDelete by remember { mutableStateOf<PhysicalCard?>(null) }
-  var cardBeingEdited by remember { mutableStateOf<PhysicalCard?>(null) }
-  var showAddEditDialog by remember { mutableStateOf(false) }
-  var showQuickNewCategoryDialog by remember { mutableStateOf(false) }
+  var currentTab by rememberSaveable { mutableStateOf(SageVaultTab.VAULT) }
+  var selectedPassCardId by rememberSaveable { mutableStateOf<Long?>(null) }
+  var cardToRenameId by rememberSaveable { mutableStateOf<Long?>(null) }
+  var cardToDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+  var cardBeingEditedId by rememberSaveable { mutableStateOf<Long?>(null) }
+  var showAddEditDialog by rememberSaveable { mutableStateOf(false) }
+  var showQuickNewCategoryDialog by rememberSaveable { mutableStateOf(false) }
 
-  // Keep selected card reactive to database updates (e.g. rename, favorite toggle, photo edits)
+  // Keep selected/active cards reactive to database updates & safe across rotation
   val activePassCard = remember(uiState.allCards, selectedPassCardId) {
     selectedPassCardId?.let { id -> uiState.allCards.find { it.id == id } }
+  }
+  val cardToRename = remember(uiState.allCards, cardToRenameId) {
+    cardToRenameId?.let { id -> uiState.allCards.find { it.id == id } }
+  }
+  val cardToDelete = remember(uiState.allCards, cardToDeleteId) {
+    cardToDeleteId?.let { id -> uiState.allCards.find { it.id == id } }
+  }
+  val cardBeingEdited = remember(uiState.allCards, cardBeingEditedId) {
+    cardBeingEditedId?.let { id -> uiState.allCards.find { it.id == id } }
   }
 
   // Handle back button when on secondary tabs
@@ -143,7 +152,7 @@ fun SageVaultApp(
       if (currentTab != SageVaultTab.SETTINGS) {
         ExtendedFloatingActionButton(
           onClick = {
-            cardBeingEdited = null
+            cardBeingEditedId = null
             showAddEditDialog = true
           },
           icon = {
@@ -173,7 +182,7 @@ fun SageVaultApp(
             onSelectCategory = viewModel::selectCategory,
             onCardClick = { card -> selectedPassCardId = card.id },
             onAddCardClick = {
-              cardBeingEdited = null
+              cardBeingEditedId = null
               showAddEditDialog = true
             },
             onAddCategoryClick = { showQuickNewCategoryDialog = true },
@@ -184,10 +193,9 @@ fun SageVaultApp(
         SageVaultTab.FAVORITES -> {
           FavoritesScreen(
             favoriteCards = uiState.favoriteCards,
-            categories = uiState.categories,
             onCardClick = { card -> selectedPassCardId = card.id },
-            onRenameCard = { card -> cardToRename = card },
-            onDeleteCard = { card -> cardToDelete = card },
+            onRenameCard = { card -> cardToRenameId = card.id },
+            onDeleteCard = { card -> cardToDeleteId = card.id },
             onMoveUp = { index -> viewModel.moveFavorite(index, index - 1) },
             onMoveDown = { index -> viewModel.moveFavorite(index, index + 1) },
             onMoveToTop = { cardId -> viewModel.moveFavoriteToTop(cardId) },
@@ -220,9 +228,9 @@ fun SageVaultApp(
       category = category,
       onDismiss = { selectedPassCardId = null },
       onToggleFavorite = { viewModel.toggleFavorite(activePassCard) },
-      onRenameClick = { cardToRename = activePassCard },
+      onRenameClick = { cardToRenameId = activePassCard.id },
       onEditClick = {
-        cardBeingEdited = activePassCard
+        cardBeingEditedId = activePassCard.id
         showAddEditDialog = true
       },
       onUpdateCard = { updatedCard ->
@@ -243,12 +251,12 @@ fun SageVaultApp(
       categories = uiState.categories,
       onDismiss = {
         showAddEditDialog = false
-        cardBeingEdited = null
+        cardBeingEditedId = null
       },
       onSaveCard = { savedCard ->
         viewModel.saveCard(savedCard) { newId ->
           showAddEditDialog = false
-          cardBeingEdited = null
+          cardBeingEditedId = null
           selectedPassCardId = newId
         }
       },
@@ -259,27 +267,27 @@ fun SageVaultApp(
   // Quick Rename Dialog
   if (cardToRename != null) {
     RenameCardDialog(
-      card = cardToRename!!,
-      onDismiss = { cardToRename = null },
+      card = cardToRename,
+      onDismiss = { cardToRenameId = null },
       onConfirmRename = { newName ->
-        viewModel.renameCard(cardToRename!!.id, newName)
-        cardToRename = null
+        viewModel.renameCard(cardToRename.id, newName)
+        cardToRenameId = null
       }
     )
   }
 
-  // Delete Card Confirmation Dialog (from Vault or Favorites list)
+  // Delete Card Confirmation Dialog (from Favorites list)
   if (cardToDelete != null) {
     DeleteCardConfirmDialog(
-      card = cardToDelete!!,
-      onDismiss = { cardToDelete = null },
+      card = cardToDelete,
+      onDismiss = { cardToDeleteId = null },
       onConfirmDelete = {
-        val target = cardToDelete!!
+        val target = cardToDelete
         if (selectedPassCardId == target.id) {
           selectedPassCardId = null
         }
         viewModel.deleteCard(target)
-        cardToDelete = null
+        cardToDeleteId = null
       }
     )
   }

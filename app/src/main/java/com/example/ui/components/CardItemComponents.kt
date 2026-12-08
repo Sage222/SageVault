@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -259,8 +260,6 @@ fun VaultCardItem(
 @Composable
 fun FavoriteQuickChipCard(
   card: PhysicalCard,
-  category: CardCategory?,
-  rank: Int,
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -268,14 +267,14 @@ fun FavoriteQuickChipCard(
 
   Surface(
     modifier = modifier
-      .width(210.dp)
+      .widthIn(min = 148.dp, max = 220.dp)
       .clickable(onClick = onClick)
       .testTag("favorite_quick_card_${card.id}"),
     shape = RoundedCornerShape(20.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f))
   ) {
-    Column(
+    Box(
       modifier = Modifier
         .background(
           Brush.verticalGradient(
@@ -285,42 +284,9 @@ fun FavoriteQuickChipCard(
             )
           )
         )
-        .padding(14.dp)
+        .padding(horizontal = 18.dp, vertical = 16.dp),
+      contentAlignment = Alignment.CenterStart
     ) {
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        Box(
-          modifier = Modifier
-            .size(28.dp)
-            .background(accentColor.copy(alpha = 0.25f), CircleShape),
-          contentAlignment = Alignment.Center
-        ) {
-          Icon(
-            imageVector = CategoryIconMapper.getIcon(category?.iconName ?: "card"),
-            contentDescription = category?.name,
-            tint = accentColor,
-            modifier = Modifier.size(15.dp)
-          )
-        }
-
-        Surface(
-          color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-          shape = RoundedCornerShape(8.dp)
-        ) {
-          Text(
-            text = "#$rank",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-          )
-        }
-      }
-
-      Spacer(modifier = Modifier.height(10.dp))
-
       Text(
         text = card.title,
         style = MaterialTheme.typography.titleMedium.copy(
@@ -329,25 +295,6 @@ fun FavoriteQuickChipCard(
         ),
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-      )
-
-      Text(
-        text = category?.name ?: card.subtitle.ifBlank { "Tap to scan" },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-      )
-
-      Spacer(modifier = Modifier.height(8.dp))
-
-      Text(
-        text = card.cardNumber.ifBlank { card.barcodeValue.ifBlank { "Open Card" } },
-        fontFamily = JetBrainsMonoFontFamily,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
       )

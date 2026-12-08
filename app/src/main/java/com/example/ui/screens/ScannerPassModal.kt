@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +45,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,11 +92,11 @@ fun ScannerPassModal(
   val accentColor = Color(card.colorHex)
   val formatType = BarcodeFormatType.fromName(card.barcodeFormat)
 
-  var fullscreenImagePath by remember { mutableStateOf<String?>(null) }
-  var fullscreenSide by remember { mutableStateOf<String?>(null) }
-  var cropTargetSide by remember { mutableStateOf<String?>(null) }
-  var cropTargetPath by remember { mutableStateOf<String?>(null) }
-  var showDeleteConfirm by remember { mutableStateOf(false) }
+  var fullscreenImagePath by rememberSaveable { mutableStateOf<String?>(null) }
+  var fullscreenSide by rememberSaveable { mutableStateOf<String?>(null) }
+  var cropTargetSide by rememberSaveable { mutableStateOf<String?>(null) }
+  var cropTargetPath by rememberSaveable { mutableStateOf<String?>(null) }
+  var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
   // Automatically turn screen brightness to 100% when viewing a card pass,
   // and restore normal brightness immediately when leaving this screen.
@@ -206,7 +208,9 @@ fun ScannerPassModal(
         ) {
           // Main Physical Pass Header & Scannable Barcode Container
           Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+              .fillMaxWidth()
+              .widthIn(max = 560.dp),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
             border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.7f))
