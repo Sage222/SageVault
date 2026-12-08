@@ -15,8 +15,8 @@ object BarcodeGenerator {
   fun generateBarcodeBitmap(
     content: String,
     formatType: BarcodeFormatType,
-    width: Int = 800,
-    height: Int = if (formatType.is2D) 800 else 320
+    width: Int = if (formatType == BarcodeFormatType.QR_CODE || formatType == BarcodeFormatType.AZTEC) 800 else 900,
+    height: Int = if (formatType == BarcodeFormatType.QR_CODE || formatType == BarcodeFormatType.AZTEC) 800 else 300
   ): ImageBitmap? {
     val cleanContent = content.trim()
     if (cleanContent.isEmpty() || formatType == BarcodeFormatType.NONE) return null
@@ -28,7 +28,9 @@ object BarcodeGenerator {
       // Fallback to CODE_128 or QR_CODE if strict format checksum (e.g. EAN_13 / UPC_A) fails
       try {
         val fallbackFormat = if (formatType.is2D) BarcodeFormat.QR_CODE else BarcodeFormat.CODE_128
-        encodeToImageBitmap(cleanContent, fallbackFormat, width, height)
+        val fbW = if (fallbackFormat == BarcodeFormat.QR_CODE) 800 else 900
+        val fbH = if (fallbackFormat == BarcodeFormat.QR_CODE) 800 else 300
+        encodeToImageBitmap(cleanContent, fallbackFormat, fbW, fbH)
       } catch (_: Exception) {
         try {
           encodeToImageBitmap(cleanContent, BarcodeFormat.QR_CODE, 600, 600)
@@ -47,7 +49,13 @@ object BarcodeGenerator {
   ): ImageBitmap {
     val hints = EnumMap<EncodeHintType, Any>(EncodeHintType::class.java).apply {
       put(EncodeHintType.CHARACTER_SET, "UTF-8")
-      put(EncodeHintType.MARGIN, if (format == BarcodeFormat.QR_CODE) 1 else 2)
+      put(
+        EncodeHintType.MARGIN,
+        when (format) {
+          BarcodeFormat.QR_CODE, BarcodeFormat.AZTEC -> 2
+          else -> 4
+        }
+      )
     }
     val bitMatrix = MultiFormatWriter().encode(content, format, width, height, hints)
     val matrixWidth = bitMatrix.width

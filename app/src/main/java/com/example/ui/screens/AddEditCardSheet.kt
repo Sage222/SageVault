@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -414,6 +416,8 @@ fun AddEditCardDialog(
 
           // Live Barcode Preview if code is entered
           if (barcodeValue.isNotBlank() && selectedFormat != BarcodeFormatType.NONE) {
+            val isSquare2D =
+              selectedFormat == BarcodeFormatType.QR_CODE || selectedFormat == BarcodeFormatType.AZTEC
             val previewBitmap = remember(barcodeValue, selectedFormat) {
               BarcodeGenerator.generateBarcodeBitmap(barcodeValue, selectedFormat)
             }
@@ -430,14 +434,16 @@ fun AddEditCardDialog(
                   Image(
                     bitmap = previewBitmap,
                     contentDescription = "Live Barcode Preview",
-                    modifier = if (selectedFormat.is2D) {
+                    modifier = if (isSquare2D) {
                       Modifier.size(140.dp)
                     } else {
                       Modifier
+                        .widthIn(max = 320.dp)
                         .fillMaxWidth()
-                        .height(80.dp)
+                        .height(84.dp)
                     },
-                    contentScale = ContentScale.FillBounds
+                    contentScale = ContentScale.Fit,
+                    filterQuality = FilterQuality.None
                   )
                 }
               }

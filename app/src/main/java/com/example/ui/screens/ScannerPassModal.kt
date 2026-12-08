@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,10 +20,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -52,12 +52,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -125,271 +127,332 @@ fun ScannerPassModal(
     }
   }
 
+  val isSquare2D = formatType == BarcodeFormatType.QR_CODE || formatType == BarcodeFormatType.AZTEC
+
   Dialog(
     onDismissRequest = onDismiss,
-    properties = DialogProperties(usePlatformDefaultWidth = false)
+    properties = DialogProperties(
+      usePlatformDefaultWidth = false,
+      decorFitsSystemWindows = false
+    )
   ) {
     Surface(
       modifier = Modifier.fillMaxSize(),
       color = MaterialTheme.colorScheme.background
     ) {
-      Column(
+      BoxWithConstraints(
         modifier = Modifier
           .fillMaxSize()
-          .statusBarsPadding()
-          .navigationBarsPadding()
+          .safeDrawingPadding()
       ) {
-        // Top App Bar
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          IconButton(
-            onClick = onDismiss,
-            modifier = Modifier.testTag("close_pass_modal_button")
-          ) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = "Back to Vault"
-            )
-          }
+        val isLandscape = maxWidth > maxHeight
+        val viewportWidth = maxWidth
+        val viewportHeight = maxHeight
 
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-              onClick = onRenameClick,
-              modifier = Modifier.testTag("pass_rename_button")
-            ) {
-              Icon(
-                imageVector = AppIcons.DriveFileRenameOutline,
-                contentDescription = "Rename Card"
-              )
-            }
-            IconButton(
-              onClick = onToggleFavorite,
-              modifier = Modifier.testTag("pass_favorite_button")
-            ) {
-              Icon(
-                imageVector = if (card.isFavorite) Icons.Filled.Star else AppIcons.StarBorder,
-                contentDescription = "Toggle Favorite",
-                tint = if (card.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
-              )
-            }
-            IconButton(
-              onClick = onEditClick,
-              modifier = Modifier.testTag("pass_edit_button")
-            ) {
-              Icon(
-                imageVector = Icons.Filled.Edit,
-                contentDescription = "Edit Card"
-              )
-            }
-            IconButton(
-              onClick = { showDeleteConfirm = true },
-              modifier = Modifier.testTag("pass_top_delete_button")
-            ) {
-              Icon(
-                imageVector = AppIcons.DeleteOutline,
-                contentDescription = "Delete Card",
-                tint = MaterialTheme.colorScheme.error
-              )
-            }
-          }
-        }
-
-        Column(
-          modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-          horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-          // Main Physical Pass Header & Scannable Barcode Container
-          Surface(
+        Column(modifier = Modifier.fillMaxSize()) {
+          // Top App Bar (compact in landscape so barcode fits completely on screen)
+          Row(
             modifier = Modifier
               .fillMaxWidth()
-              .widthIn(max = 560.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.7f))
+              .padding(
+                horizontal = 12.dp,
+                vertical = if (isLandscape) 2.dp else 10.dp
+              ),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
           ) {
-            Column(
-              modifier = Modifier
-                .background(
-                  Brush.verticalGradient(
-                    colors = listOf(
-                      accentColor.copy(alpha = 0.25f),
-                      Color.Transparent
-                    )
-                  )
-                )
-                .padding(22.dp),
-              horizontalAlignment = Alignment.CenterHorizontally
+            IconButton(
+              onClick = onDismiss,
+              modifier = Modifier.testTag("close_pass_modal_button")
             ) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Surface(
-                  color = accentColor.copy(alpha = 0.22f),
-                  shape = RoundedCornerShape(12.dp),
-                  border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f))
-                ) {
-                  Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                  ) {
-                    Icon(
-                      imageVector = CategoryIconMapper.getIcon(category?.iconName ?: "card"),
-                      contentDescription = category?.name,
-                      tint = accentColor,
-                      modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                      text = category?.name ?: "General",
-                      style = MaterialTheme.typography.labelMedium,
-                      color = MaterialTheme.colorScheme.onSurface
-                    )
-                  }
-                }
-              }
+              Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back to Vault"
+              )
+            }
 
-              Spacer(modifier = Modifier.height(16.dp))
-
+            if (isLandscape) {
               Text(
                 text = card.title,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                  fontSize = 27.sp,
-                  lineHeight = 33.sp,
+                style = MaterialTheme.typography.titleLarge.copy(
+                  fontSize = 21.sp,
                   fontWeight = FontWeight.Bold
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                  .weight(1f)
+                  .padding(horizontal = 8.dp)
               )
+            }
 
-              if (card.subtitle.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                  text = card.subtitle,
-                  style = MaterialTheme.typography.bodyLarge,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  textAlign = TextAlign.Center
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              IconButton(
+                onClick = onRenameClick,
+                modifier = Modifier.testTag("pass_rename_button")
+              ) {
+                Icon(
+                  imageVector = AppIcons.DriveFileRenameOutline,
+                  contentDescription = "Rename Card"
                 )
               }
-
-              Spacer(modifier = Modifier.height(20.dp))
-
-              // Pure White High-Contrast Barcode Scanner Pad
-              if (barcodeBitmap != null) {
-                Surface(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("barcode_display_surface"),
-                  color = Color.White,
-                  shape = RoundedCornerShape(20.dp),
-                  shadowElevation = 6.dp
-                ) {
-                  Column(
-                    modifier = Modifier.padding(
-                      horizontal = 20.dp,
-                      vertical = if (formatType.is2D) 24.dp else 20.dp
-                    ),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                  ) {
-                    Image(
-                      bitmap = barcodeBitmap,
-                      contentDescription = "Scannable ${formatType.displayName} for ${card.title}",
-                      modifier = if (formatType.is2D) {
-                        Modifier.size(210.dp)
-                      } else {
-                        Modifier
-                          .fillMaxWidth()
-                          .height(110.dp)
-                      },
-                      contentScale = ContentScale.FillBounds
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                      text = card.barcodeValue,
-                      fontFamily = JetBrainsMonoFontFamily,
-                      fontWeight = FontWeight.Bold,
-                      fontSize = 15.sp,
-                      color = Color(0xFF0F172A),
-                      letterSpacing = 1.5.sp,
-                      textAlign = TextAlign.Center
-                    )
-                  }
-                }
-              } else {
-                Surface(
-                  modifier = Modifier.fillMaxWidth(),
-                  color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                  shape = RoundedCornerShape(16.dp)
-                ) {
-                  Text(
-                    text = "Photo / ID Card (No QR or Barcode attached)",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(16.dp)
-                  )
-                }
+              IconButton(
+                onClick = onToggleFavorite,
+                modifier = Modifier.testTag("pass_favorite_button")
+              ) {
+                Icon(
+                  imageVector = if (card.isFavorite) Icons.Filled.Star else AppIcons.StarBorder,
+                  contentDescription = "Toggle Favorite",
+                  tint = if (card.isFavorite) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface
+                )
               }
-
-              // Member / Card Number Copy Bar
-              if (card.cardNumber.isNotBlank() || card.barcodeValue.isNotBlank()) {
-                Spacer(modifier = Modifier.height(14.dp))
-                val numberToCopy = card.cardNumber.ifBlank { card.barcodeValue }
-                Surface(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                      val clipboard =
-                        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                      clipboard.setPrimaryClip(ClipData.newPlainText("Card Number", numberToCopy))
-                      Toast.makeText(context, "Card number copied", Toast.LENGTH_SHORT).show()
-                    }
-                    .testTag("copy_card_number_bar"),
-                  color = MaterialTheme.colorScheme.surface,
-                  shape = RoundedCornerShape(14.dp),
-                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                ) {
-                  Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                  ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                      Text(
-                        text = "MEMBER / POLICY NUMBER",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                      )
-                      Spacer(modifier = Modifier.height(2.dp))
-                      Text(
-                        text = numberToCopy,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                      )
-                    }
-                    Icon(
-                      imageVector = AppIcons.ContentCopy,
-                      contentDescription = "Copy Card Number",
-                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                      modifier = Modifier.size(20.dp)
-                    )
-                  }
-                }
+              IconButton(
+                onClick = onEditClick,
+                modifier = Modifier.testTag("pass_edit_button")
+              ) {
+                Icon(
+                  imageVector = Icons.Filled.Edit,
+                  contentDescription = "Edit Card"
+                )
+              }
+              IconButton(
+                onClick = { showDeleteConfirm = true },
+                modifier = Modifier.testTag("pass_top_delete_button")
+              ) {
+                Icon(
+                  imageVector = AppIcons.DeleteOutline,
+                  contentDescription = "Delete Card",
+                  tint = MaterialTheme.colorScheme.error
+                )
               }
             }
           }
+
+          Column(
+            modifier = Modifier
+              .fillMaxSize()
+              .verticalScroll(rememberScrollState())
+              .padding(
+                horizontal = if (isLandscape) 24.dp else 20.dp,
+                vertical = if (isLandscape) 4.dp else 8.dp
+              ),
+            horizontalAlignment = Alignment.CenterHorizontally
+          ) {
+            // Content wrapper capped to a balanced max width so nothing stretches excessively in landscape
+            Column(
+              modifier = Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
+              horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+              // Main Physical Pass Header & Scannable Barcode Container
+              Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(if (isLandscape) 22.dp else 28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.5.dp, accentColor.copy(alpha = 0.7f))
+              ) {
+                Column(
+                  modifier = Modifier
+                    .background(
+                      Brush.verticalGradient(
+                        colors = listOf(
+                          accentColor.copy(alpha = 0.25f),
+                          Color.Transparent
+                        )
+                      )
+                    )
+                    .padding(if (isLandscape) 14.dp else 22.dp),
+                  horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                  if (!isLandscape) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth(),
+                      horizontalArrangement = Arrangement.Start,
+                      verticalAlignment = Alignment.CenterVertically
+                    ) {
+                      Surface(
+                        color = accentColor.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f))
+                      ) {
+                        Row(
+                          modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                          verticalAlignment = Alignment.CenterVertically
+                        ) {
+                          Icon(
+                            imageVector = CategoryIconMapper.getIcon(category?.iconName ?: "card"),
+                            contentDescription = category?.name,
+                            tint = accentColor,
+                            modifier = Modifier.size(16.dp)
+                          )
+                          Spacer(modifier = Modifier.width(6.dp))
+                          Text(
+                            text = category?.name ?: "General",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                          )
+                        }
+                      }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                      text = card.title,
+                      style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = 27.sp,
+                        lineHeight = 33.sp,
+                        fontWeight = FontWeight.Bold
+                      ),
+                      color = MaterialTheme.colorScheme.onSurface,
+                      textAlign = TextAlign.Center
+                    )
+
+                    if (card.subtitle.isNotBlank()) {
+                      Spacer(modifier = Modifier.height(4.dp))
+                      Text(
+                        text = card.subtitle,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                      )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                  }
+
+                  // Pure White High-Contrast Barcode Scanner Pad
+                  // Sized proportionally to viewport so it never stretches or clips in horizontal orientation
+                  if (barcodeBitmap != null) {
+                    val availableCodeHeight = (viewportHeight - 148.dp).coerceAtLeast(88.dp)
+                    val barcodePadMaxWidth = if (isSquare2D) 280.dp else 400.dp
+
+                    Surface(
+                      modifier = Modifier
+                        .widthIn(max = barcodePadMaxWidth)
+                        .fillMaxWidth()
+                        .testTag("barcode_display_surface"),
+                      color = Color.White,
+                      shape = RoundedCornerShape(18.dp),
+                      shadowElevation = 6.dp
+                    ) {
+                      Column(
+                        modifier = Modifier.padding(
+                          horizontal = 20.dp,
+                          vertical = if (isLandscape) 14.dp else if (isSquare2D) 24.dp else 20.dp
+                        ),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                      ) {
+                        val barcodeModifier = if (isSquare2D) {
+                          val qrSide = if (isLandscape) {
+                            minOf(availableCodeHeight - 28.dp, viewportWidth * 0.36f, 190.dp)
+                              .coerceAtLeast(110.dp)
+                          } else {
+                            minOf(viewportWidth - 110.dp, 210.dp).coerceAtLeast(140.dp)
+                          }
+                          Modifier.size(qrSide)
+                        } else {
+                          val barHeight = if (isLandscape) {
+                            minOf(availableCodeHeight - 28.dp, 112.dp).coerceAtLeast(72.dp)
+                          } else {
+                            110.dp
+                          }
+                          Modifier
+                            .widthIn(max = 360.dp)
+                            .fillMaxWidth()
+                            .height(barHeight)
+                        }
+
+                        Image(
+                          bitmap = barcodeBitmap,
+                          contentDescription = "Scannable ${formatType.displayName} for ${card.title}",
+                          modifier = barcodeModifier,
+                          contentScale = ContentScale.Fit,
+                          filterQuality = FilterQuality.None
+                        )
+
+                        Spacer(modifier = Modifier.height(if (isLandscape) 6.dp else 10.dp))
+
+                        Text(
+                          text = card.barcodeValue,
+                          fontFamily = JetBrainsMonoFontFamily,
+                          fontWeight = FontWeight.Bold,
+                          fontSize = 15.sp,
+                          color = Color(0xFF0F172A),
+                          letterSpacing = 1.5.sp,
+                          maxLines = 1,
+                          overflow = TextOverflow.Ellipsis,
+                          textAlign = TextAlign.Center
+                        )
+                      }
+                    }
+                  } else {
+                    Surface(
+                      modifier = Modifier.fillMaxWidth(),
+                      color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                      shape = RoundedCornerShape(16.dp)
+                    ) {
+                      Text(
+                        text = "Photo / ID Card (No QR or Barcode attached)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(16.dp)
+                      )
+                    }
+                  }
+
+                  // Member / Card Number Copy Bar
+                  if (card.cardNumber.isNotBlank() || card.barcodeValue.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    val numberToCopy = card.cardNumber.ifBlank { card.barcodeValue }
+                    Surface(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                          val clipboard =
+                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                          clipboard.setPrimaryClip(ClipData.newPlainText("Card Number", numberToCopy))
+                          Toast.makeText(context, "Card number copied", Toast.LENGTH_SHORT).show()
+                        }
+                        .testTag("copy_card_number_bar"),
+                      color = MaterialTheme.colorScheme.surface,
+                      shape = RoundedCornerShape(14.dp),
+                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    ) {
+                      Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                      ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                          Text(
+                            text = "MEMBER / POLICY NUMBER",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                          )
+                          Spacer(modifier = Modifier.height(2.dp))
+                          Text(
+                            text = numberToCopy,
+                            fontFamily = JetBrainsMonoFontFamily,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                          )
+                        }
+                        Icon(
+                          imageVector = AppIcons.ContentCopy,
+                          contentDescription = "Copy Card Number",
+                          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                          modifier = Modifier.size(20.dp)
+                        )
+                      }
+                    }
+                  }
+                }
+              }
 
           Spacer(modifier = Modifier.height(20.dp))
 
@@ -525,6 +588,8 @@ fun ScannerPassModal(
           }
 
           Spacer(modifier = Modifier.height(24.dp))
+            }
+          }
         }
       }
     }
